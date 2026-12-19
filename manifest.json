@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Bookmarks Manager",
+  "version": "0.1.0",
+  "description": "Bookmarks manager",
+  "permissions": ["bookmarks"],
+  "options_ui": {
+    "page": "./index.html",
+    "open_in_tab": true
+  },
+  "action": {
+    "default_title": "Open bookmarks manager",
+    "default_icon": "public/favicon.ico"
+  },
+  "background": {
+    "scripts": ["scripts/background.ts"]
+  }
+}
