@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bookmarks Manager",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "Bookmarks manager",
   "permissions": ["bookmarks"],
   "options_ui": {
@@ -14,5 +14,14 @@
   },
   "background": {
     "scripts": ["scripts/background.ts"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "bookmarks-manager@Z0ltaan.users.noreply.github.com",
+      "data_collection_permissions": {
+        "required": ["none"]
+      },
+      "strict_min_version": "140.0"
+    }
   }
 }
