@@ -1,17 +1,26 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useBookmarks, type BookmarkNode } from './composables/useBookmarks'
-import Sidebar from './components/Sidebar.vue'
-import BookmarkItem from './components/BookmarkItem.vue'
+import Sidebar from '@/components/Sidebar.vue'
+import BookmarkItem from '@/components/BookmarkItem.vue'
+import BookmarkFolderSearch from '@/components/BookmarkFolderSearch.vue'
 
-const { tree, loading, updateBookmark, removeBookmark, removeFolder } = useBookmarks()
+const {
+  tree,
+  searchResults,
+  loading,
+  updateBookmark,
+  removeBookmark,
+  removeFolder,
+  searchBookmarks,
+  clearSearch,
+} = useBookmarks()
 
+// Sidebar always uses the full tree — never blank during search
 const rootNodes = computed(() => tree.value[0]?.children || [])
 
-// default folder = Bookmarks Toolbar
 const selectedFolderId = ref('toolbar_____')
 
-// --- Multi-selection state ---
 const selectedItems = ref<Set<string>>(new Set())
 const anchorId = ref<string | null>(null)
 
@@ -31,19 +40,35 @@ const currentFolder = computed(() => {
   return findFolderById(tree.value, selectedFolderId.value)
 })
 
-const currentItems = computed(() => currentFolder.value?.children || [])
+const isSearching = computed(() => searchResults.value !== null)
+
+const currentItems = computed<BookmarkNode[]>(() => {
+  if (isSearching.value) return searchResults.value!
+  return currentFolder.value?.children || []
+})
 
 function selectFolder(id: string) {
   selectedFolderId.value = id
   selectedItems.value = new Set()
   anchorId.value = null
   contextMenu.value = null
+  if (isSearching.value) {
+    // Drop search *results* so folder contents show,
+    // but leave the search bar mounted so it keeps its query text.
+    clearSearch()
+  }
+}
+
+function handleSearch(query: string) {
+  selectedItems.value = new Set()
+  anchorId.value = null
+  contextMenu.value = null
+  searchBookmarks(query)
 }
 
 // --- Selection logic (single / ctrl-toggle / shift-range) ---
 function handleSelection(id: string, ctrlKey: boolean, shiftKey: boolean) {
   if (shiftKey && anchorId.value) {
-    // Range select from anchor → clicked item
     const ids = currentItems.value.map(i => i.id)
     const anchorIdx = ids.indexOf(anchorId.value)
     const targetIdx = ids.indexOf(id)
@@ -54,14 +79,12 @@ function handleSelection(id: string, ctrlKey: boolean, shiftKey: boolean) {
       selectedItems.value = next
     }
   } else if (ctrlKey) {
-    // Toggle individual
     const next = new Set(selectedItems.value)
     if (next.has(id)) next.delete(id)
     else next.add(id)
     selectedItems.value = next
     anchorId.value = id
   } else {
-    // Single select
     selectedItems.value = new Set([id])
     anchorId.value = id
   }
@@ -97,12 +120,10 @@ const selectedBookmarkCount = computed(
 )
 
 function handleContextMenu(nodeId: string, x: number, y: number) {
-  // Right-click on an unselected item → select just that item
   if (!selectedItems.value.has(nodeId)) {
     selectedItems.value = new Set([nodeId])
     anchorId.value = nodeId
   }
-  // Clamp menu inside viewport
   const menuW = 200
   const menuH = 130
   const cx = Math.min(x, window.innerWidth - menuW)
@@ -135,7 +156,6 @@ async function openFolderContents() {
   closeContextMenu()
 }
 
-// Close menu on outside click / Escape
 function handleDocClick() {
   if (contextMenu.value) closeContextMenu()
 }
@@ -160,13 +180,19 @@ onUnmounted(() => {
 
     <!-- Main area -->
     <main class="flex-1 flex flex-col h-full overflow-hidden">
+      <!-- Search bar — kept mounted during searches so the input value survives -->
+      <div v-if="currentFolder" class="border-b border-neutral-700">
+        <BookmarkFolderSearch :placeholderText="`Search…`" :selectedFolderId="selectedFolderId"
+          @searchQueried="handleSearch" />
+      </div>
+
       <div class="flex-1 overflow-y-auto p-4">
         <div v-if="loading" class="text-center py-8 text-neutral-400">Loading…</div>
 
         <div v-else-if="currentFolder" class="max-w-4xl mx-auto flex flex-col gap-4">
           <div class="flex flex-col gap-1">
             <div v-if="currentItems.length === 0" class="text-center text-neutral-500 py-8 text-sm">
-              No content in this folder
+              {{ isSearching ? 'No results found' : 'No content in this folder' }}
             </div>
 
             <BookmarkItem v-for="item in currentItems" :key="item.id" :node="item" :selectedFolderId="selectedFolderId"

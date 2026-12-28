@@ -1,10 +1,10 @@
 {
   "name": "bookmarks-manager",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "run-p \"build-only -- --watch\" reload",
+    "dev": "firefox --start-debugger-server 127.0.0.1:6000 & sleep 2 && run-p \"build-only -- --watch\" reload",
     "reload": "node scripts/reload-addon.ts",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
